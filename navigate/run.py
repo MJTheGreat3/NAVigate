@@ -1,0 +1,130 @@
+"""Weekly job: fetch every source, store what arrived, score from the last good values.
+
+Usage: python3 -m navigate.run [path/to/navigate.db]"""
+
+import sys
+from datetime import date, timedelta
+
+from .engine import FundInputs, evaluate
+from .sources import advisorkhoj, amfi, mfapi
+from .store import Store
+
+STALE_AFTER = timedelta(weeks=6)
+TER_MONTHS = 36
+FIELDS = ("navs", "perf", "info", "portfolio", "capture")  # managers wait on the factsheet reader
+
+
+def _guard(store: Store, today: date, fund: str, source: str, fn):
+    """Run one fetch; on failure record it and return None so the run carries on."""
+    try:
+        return fn()
+    except Exception as e:  # any source can break; the run must not
+        store.fail(today, fund, source, f"{type(e).__name__}: {e}")
+        return None
+
+
+def ter_months_needed(today: date, n: int = TER_MONTHS) -> list[str]:
+    """The last n complete months before today's month, oldest first, as 'MM-YYYY'."""
+    y, m = today.year, today.month
+    out = []
+    for _ in range(n):
+        y, m = (y, m - 1) if m > 1 else (y - 1, 12)
+        out.append(f"{m:02d}-{y}")
+    return out[::-1]
+
+
+def fetch_all(store: Store, today: date) -> dict[str, str]:
+    """Fetch every source into the store. Returns {fund key: display name}."""
+    funds = {amfi.fund_key(f["name"]): f for f in amfi.large_cap_direct_growth()}  # no fund list, no run
+    perf = _guard(store, today, "*", "amfi performance", amfi.performance) or {}
+
+    months = ter_months_needed(today)
+    for month in sorted(set(months) - store.ter_months()):
+        values = _guard(store, today, "*", f"amfi ter {month}", lambda: amfi.ter_month(month))
+        if values is not None:
+            store.save_ter_month(month, values)
+
+    shorts = {}
+    for key, f in funds.items():
+        name = perf.get(key, {}).get("name", f["name"])
+        if key in perf:
+            store.save(today, key, "perf", perf[key])
+        navs = _guard(store, today, key, "mfapi", lambda: mfapi.nav_history(f["code"]))
+        if navs:
+            store.save(today, key, "navs", navs)
+
+        names = store.last_good(key, "advisorkhoj_names")
+        names = names[1] if names else _guard(store, today, key, "advisorkhoj names", lambda: {
+            "short": advisorkhoj.short_name(name), "slug": advisorkhoj.scheme_slug(name)})
+        if not names or not names["short"] or not names["slug"]:
+            store.fail(today, key, "advisorkhoj names", f"no Direct-Growth match for {name!r}")
+            continue
+        store.save(today, key, "advisorkhoj_names", names)
+        shorts[names["short"]] = key
+        for field, fn in (("info", lambda: advisorkhoj.info(names["short"])),
+                          ("portfolio", lambda: advisorkhoj.portfolio(names["slug"]))):
+            value = _guard(store, today, key, f"advisorkhoj {field}", fn)
+            if value is not None:
+                store.save(today, key, field, value)
+
+    captured = _guard(store, today, "*", "advisorkhoj capture", lambda: advisorkhoj.capture(list(shorts))) or {}
+    for short, key in shorts.items():
+        if short in captured:
+            store.save(today, key, "capture", captured[short])
+        else:
+            store.fail(today, key, "advisorkhoj capture", "fund missing from capture table")
+    return {key: perf.get(key, {}).get("name", f["name"]) for key, f in funds.items()}
+
+
+def build_inputs(store: Store, today: date, names: dict[str, str]) -> tuple[list[FundInputs], dict]:
+    """FundInputs from each fund's last good values. A fund with any field older than six weeks
+    (or never fetched) is left out and reported as data unavailable."""
+    inputs, unavailable = [], {}
+    months = ter_months_needed(today)
+    for key, name in names.items():
+        got = {field: store.last_good(key, field) for field in FIELDS}
+        bad = [f for f, v in got.items() if v is None or today - v[0] > STALE_AFTER]
+        if bad:
+            unavailable[name] = bad
+            continue
+        v = {field: value for field, (_, value) in got.items()}
+        inputs.append(FundInputs(
+            name=name,
+            navs=[(date.fromisoformat(d), nav) for d, nav in v["navs"]],
+            benchmark_5y=v["perf"]["benchmark_5y"],
+            aum=v["perf"]["aum"],
+            sharpe=v["info"]["sharpe"],
+            alpha=v["info"]["alpha"],
+            turnover=v["info"]["turnover"],
+            equity_weights=v["portfolio"]["equity_weights"],
+            sector_weights=v["portfolio"]["sector_weights"],
+            cash=v["portfolio"]["cash"],
+            capture_ratio=v["capture"]["capture_ratio"],
+            down_capture=v["capture"]["down_capture"],
+            monthly_ter=store.ter_history(key, months),
+        ))
+    return inputs, unavailable
+
+
+def run(db_path: str = "navigate.db", today: date | None = None) -> dict:
+    today = today or date.today()
+    store = Store(db_path)
+    names = fetch_all(store, today)
+    inputs, unavailable = build_inputs(store, today, names)
+    result = evaluate(inputs, today)
+    result["unavailable"] = unavailable
+    result["failures"] = store.failures(today)
+    store.save_results(today, result)
+    return result
+
+
+if __name__ == "__main__":
+    r = run(*sys.argv[1:2])
+    ranked = sorted(r["funds"].items(), key=lambda kv: -kv[1]["overall"])
+    for name, f in ranked:
+        print(f"{f['overall']:5.2f}  " + "  ".join(f"T{t} {s:4.1f}" for t, s in f["tests"].items()) + f"  {name}")
+    print(f"category average: {r['category']['overall']:.2f}; risk-free {r['risk_free']}")
+    for name, fields in r["unavailable"].items():
+        print(f"data unavailable: {name} ({', '.join(fields)})")
+    for fund, source, error in r["failures"]:
+        print(f"failed: {fund} / {source}: {error}")

@@ -5,3 +5,4 @@ docs/metrics-spec.md
 docs/*.pdf
 .DS_Store
 __pycache__/
+*.db

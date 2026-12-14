@@ -45,18 +45,20 @@ def evaluate(funds: list[FundInputs], as_of: date) -> dict:
 
     # Risk-free rate implied by Advisorkhoj's Sharpe; median smooths their rounding.
     implied = [m.implied_risk_free(monthly[f.name], f.sharpe) for f in funds
-               if monthly[f.name] and f.sharpe is not None]
+               if monthly[f.name] and f.sharpe is not None and m.has_history(f.navs, 3)]
     risk_free = median(implied) if implied else None
 
     values = {}
     for f in funds:
         r = rolling[f.name]
+        # Advisorkhoj publishes Sharpe/alpha/capture for funds younger than the period; blank them.
+        has3, has5 = m.has_history(f.navs, 3), m.has_history(f.navs, 5)
         values[f.name] = {
             "1A": mean(r.values()) if r else None,
             "1B": _opt(lambda c, cat: c - cat, cagr5[f.name], category_cagr5),
             "1C": _opt(lambda c, b: c - b, cagr5[f.name], f.benchmark_5y),
-            "1D": f.sharpe,
-            "1E": f.alpha,
+            "1D": f.sharpe if has3 else None,
+            "1E": f.alpha if has3 else None,
             "2A": _opt(m.top_n_sum, f.equity_weights, 10),
             "2B": _opt(m.top_n_sum, f.equity_weights, 5),
             "2C": _opt(lambda s: m.top_n_sum(list(s.values()), 3), f.sector_weights),
@@ -64,8 +66,8 @@ def evaluate(funds: list[FundInputs], as_of: date) -> dict:
             "2E": _opt(m.turnover_percent, f.turnover),
             "3A": m.swing_vs_category(r, category_rolling) if r else None,
             "3B": _opt(m.sortino, monthly[f.name], risk_free),
-            "3C": f.capture_ratio,
-            "3D": f.down_capture,
+            "3C": f.capture_ratio if has5 else None,
+            "3D": f.down_capture if has5 else None,
             "4A": _opt(m.average_ter, f.monthly_ter),
             "4B": f.aum,
             "4C": m.manager_experience(f.managers),

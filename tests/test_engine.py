@@ -103,11 +103,13 @@ class Engine(unittest.TestCase):
     def test_young_fund_scores_zero_and_leaves_category_average(self):
         old = FundInputs("Old", growth_navs(0.14, 12), benchmark_5y=12, sharpe=0.8, aum=40_000)
         old2 = FundInputs("Old2", growth_navs(0.10, 12), benchmark_5y=12, aum=40_000)
-        young = FundInputs("Young", growth_navs(0.20, 2), aum=5_000)
+        young = FundInputs("Young", growth_navs(0.20, 2), aum=5_000, sharpe=0.9, capture_ratio=1.2)
         r = evaluate([old, old2, young], END)
 
         self.assertIsNone(r["funds"]["Young"]["values"]["1A"])
         self.assertEqual(r["funds"]["Young"]["scores"]["1A"], 0)
+        self.assertIsNone(r["funds"]["Young"]["values"]["1D"])  # published, but under 3 years old
+        self.assertIsNone(r["funds"]["Young"]["values"]["3C"])
         self.assertAlmostEqual(r["category"]["values"]["1A"], mean(
             [r["funds"]["Old"]["values"]["1A"], r["funds"]["Old2"]["values"]["1A"]]))
         self.assertAlmostEqual(r["funds"]["Old"]["values"]["1B"], 2, places=6)   # 14 vs mean(14, 10)
