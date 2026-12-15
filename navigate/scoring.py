@@ -27,7 +27,7 @@ METRICS = {
     "2C": ("% in top 3 sectors", 0.2, lambda v: linear(v, 60, 30)),
     "2D": ("Cash held (%)", 0.2, lambda v: middle_band(v, 3, 7, 10, 13)),
     "2E": ("Portfolio turnover (%)", 0.2, lambda v: middle_band(v, 15, 25, 50, 100)),
-    "3A": ("Swing vs category (std dev difference, %)", 0.25, lambda v: linear(abs(v), 5, 2)),
+    "3A": ("Average rolling return minus category average (%)", 0.25, lambda v: linear(abs(v), 5, 2)),
     "3B": ("Sortino, 3 years", 0.25, lambda v: linear(v, 0.5, 1.5)),
     "3C": ("Up capture / down capture, 5 years", 0.25, lambda v: linear(v, 0.9, 1.1)),
     "3D": ("Down capture, 5 years (%)", 0.25, lambda v: linear(v, 100, 90)),

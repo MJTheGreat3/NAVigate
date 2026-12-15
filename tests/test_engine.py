@@ -100,22 +100,28 @@ class Metrics(unittest.TestCase):
 
 
 class Engine(unittest.TestCase):
-    def test_young_fund_scores_zero_and_leaves_category_average(self):
+    def test_funds_under_five_years_are_excluded(self):
         old = FundInputs("Old", growth_navs(0.14, 12), benchmark_5y=12, sharpe=0.8, aum=40_000)
         old2 = FundInputs("Old2", growth_navs(0.10, 12), benchmark_5y=12, aum=40_000)
-        young = FundInputs("Young", growth_navs(0.20, 2), aum=5_000, sharpe=0.9, capture_ratio=1.2)
+        young = FundInputs("Young", growth_navs(0.20, 4), aum=5_000, sharpe=0.9)
         r = evaluate([old, old2, young], END)
 
-        self.assertIsNone(r["funds"]["Young"]["values"]["1A"])
-        self.assertEqual(r["funds"]["Young"]["scores"]["1A"], 0)
-        self.assertIsNone(r["funds"]["Young"]["values"]["1D"])  # published, but under 3 years old
-        self.assertIsNone(r["funds"]["Young"]["values"]["3C"])
-        self.assertAlmostEqual(r["category"]["values"]["1A"], mean(
-            [r["funds"]["Old"]["values"]["1A"], r["funds"]["Old2"]["values"]["1A"]]))
+        self.assertEqual(r["excluded"], ["Young"])
+        self.assertNotIn("Young", r["funds"])
         self.assertAlmostEqual(r["funds"]["Old"]["values"]["1B"], 2, places=6)   # 14 vs mean(14, 10)
         self.assertAlmostEqual(r["funds"]["Old"]["values"]["1C"], 2, places=6)
-        self.assertAlmostEqual(r["category"]["values"]["4B"], 85_000 / 3)
+        self.assertAlmostEqual(r["category"]["values"]["4B"], 40_000)
         self.assertIsNotNone(r["risk_free"])
+
+    def test_3a_is_average_gap_and_short_funds_use_five_year_window(self):
+        old = FundInputs("Old", growth_navs(0.14, 12))
+        mid = FundInputs("Mid", growth_navs(0.10, 7))  # 5-10 years: 3-year rolling over 5 years
+        r = evaluate([old, mid], END)
+        old_1a, mid_1a = r["funds"]["Old"]["values"]["1A"], r["funds"]["Mid"]["values"]["1A"]
+        self.assertAlmostEqual(old_1a, 14, delta=0.05)
+        self.assertAlmostEqual(mid_1a, 10, delta=0.05)
+        # Category on Mid's dates is mean(14, 10) = 12, so Mid trails by about 2 points.
+        self.assertAlmostEqual(r["funds"]["Mid"]["values"]["3A"], -2, delta=0.05)
 
 
 if __name__ == "__main__":

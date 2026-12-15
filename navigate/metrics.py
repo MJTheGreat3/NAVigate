@@ -60,10 +60,10 @@ def category_series(series: list[dict[date, float]]) -> dict[date, float]:
     return {d: mean(vs) for d, vs in sorted(by_date.items())}
 
 
-def swing_vs_category(fund: dict[date, float], category: dict[date, float]) -> float:
-    """3A: std dev of the fund's rolling returns minus the category's, over the fund's dates."""
+def gap_vs_category(fund: dict[date, float], category: dict[date, float]) -> float:
+    """3A: the fund's average rolling return minus the category's average over the same dates."""
     dates = [d for d in fund if d in category]
-    return stdev(fund[d] for d in dates) - stdev(category[d] for d in dates)
+    return mean(fund[d] for d in dates) - mean(category[d] for d in dates)
 
 
 def monthly_returns(navs: list[tuple[date, float]], months: int = 36) -> list[float] | None:
