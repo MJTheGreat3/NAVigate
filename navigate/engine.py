@@ -77,6 +77,7 @@ def evaluate(funds: list[FundInputs], as_of: date) -> dict:
             "4C": m.manager_experience(f.managers),
             "4D": m.manager_tenure(f.managers, as_of),
         }
+        values[f.name] = {c: values[f.name][c] for c in METRICS}  # only the metrics in use
 
     category = {}
     for code in METRICS:

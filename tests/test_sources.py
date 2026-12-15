@@ -79,6 +79,20 @@ class Advisorkhoj(unittest.TestCase):
         self.assertEqual((p["cash"], p["as_of"]), (4.0, date(2026, 10, 31)))
 
 
+class Factsheets(unittest.TestCase):
+    def test_validate_rejects_numbers_not_in_the_text(self):
+        from navigate.sources.factsheets import validate
+        text = "Fund Manager Details Mr. Saurabh Pant 18 years April 2024 20.00 29.51"
+        good = {"managers": [{"name": "Mr. Saurabh Pant", "role": "Fund Manager",
+                              "managing_since": "2024-04", "experience_years": 18}]}
+        self.assertEqual(validate(good, text, date(2026, 12, 15))[0]["since"], date(2024, 4, 1))
+        bad_year = {"managers": [{**good["managers"][0], "managing_since": "2004-04"}]}
+        bad_exp = {"managers": [{**good["managers"][0], "experience_years": 25}]}
+        for answer in (bad_year, bad_exp):
+            with self.assertRaises(ValueError):
+                validate(answer, text, date(2026, 12, 15))
+
+
 class Run(unittest.TestCase):
     def test_ter_months_needed(self):
         months = ter_months_needed(date(2026, 1, 15), 3)

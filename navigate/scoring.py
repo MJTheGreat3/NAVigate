@@ -37,6 +37,14 @@ METRICS = {
     "4D": ("Fund manager tenure (years)", 0.25, lambda v: linear(v, 3, 10)),
 }
 
+# 4C/4D are dropped (owner allows it) until factsheet reading is reliable: a local 7B model misread
+# experience and dates. Set True to restore them; the run then reads factsheets monthly.
+USE_MANAGERS = False
+if not USE_MANAGERS:
+    del METRICS["4C"], METRICS["4D"]
+    METRICS["4A"] = (*METRICS["4A"][:1], 0.5, METRICS["4A"][2])
+    METRICS["4B"] = (*METRICS["4B"][:1], 0.5, METRICS["4B"][2])
+
 TEST_WEIGHTS = {"1": 0.35, "2": 0.25, "3": 0.30, "4": 0.10}
 MARKS = 10
 

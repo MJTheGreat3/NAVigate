@@ -6,12 +6,16 @@ import sys
 from datetime import date, timedelta
 
 from .engine import FundInputs, evaluate
-from .sources import advisorkhoj, amfi, mfapi
+from .sources import advisorkhoj, amfi, factsheets, mfapi
+from .scoring import USE_MANAGERS
 from .store import Store
 
 STALE_AFTER = timedelta(weeks=6)
 TER_MONTHS = 36
-FIELDS = ("navs", "perf", "info", "portfolio", "capture")  # managers wait on the factsheet reader
+FIELDS = ("navs", "perf", "info", "portfolio", "capture")
+# Managers come from monthly factsheets. They are optional: a fund whose factsheet can't be read
+# scores 0 on 4C/4D instead of being dropped.
+MANAGERS_EVERY = timedelta(days=28)
 
 
 def _guard(store: Store, today: date, fund: str, source: str, fn):
@@ -61,6 +65,18 @@ def fetch_all(store: Store, today: date) -> dict[str, str]:
             continue
         store.save(today, key, "advisorkhoj_names", names)
         shorts[names["short"]] = key
+
+        known = store.last_good(key, "managers")
+        if USE_MANAGERS and (known is None or today - known[0] >= MANAGERS_EVERY):
+            house = store.last_good(key, "fund_house")
+            house = house[1] if house else _guard(store, today, key, "mfapi fund house",
+                                                  lambda: mfapi.fund_house(f["code"]))
+            if house:
+                store.save(today, key, "fund_house", house)
+                found = _guard(store, today, key, "factsheet managers",
+                               lambda: factsheets.managers(house, name, today))
+                if found:
+                    store.save(today, key, "managers", found)
         for field, fn in (("info", lambda: advisorkhoj.info(names["short"])),
                           ("portfolio", lambda: advisorkhoj.portfolio(names["slug"]))):
             value = _guard(store, today, key, f"advisorkhoj {field}", fn)
@@ -88,6 +104,9 @@ def build_inputs(store: Store, today: date, names: dict[str, str]) -> tuple[list
             unavailable[name] = bad
             continue
         v = {field: value for field, (_, value) in got.items()}
+        found = store.last_good(key, "managers")
+        managers = [] if found is None or today - found[0] > STALE_AFTER else [
+            {**m, "since": date.fromisoformat(m["since"])} for m in found[1]["managers"]]
         inputs.append(FundInputs(
             name=name,
             navs=[(date.fromisoformat(d), nav) for d, nav in v["navs"]],
@@ -102,6 +121,7 @@ def build_inputs(store: Store, today: date, names: dict[str, str]) -> tuple[list
             capture_ratio=v["capture"]["capture_ratio"],
             down_capture=v["capture"]["down_capture"],
             monthly_ter=store.ter_history(key, months),
+            managers=managers,
         ))
     return inputs, unavailable
 
