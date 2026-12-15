@@ -6,3 +6,5 @@ docs/*.pdf
 .DS_Store
 __pycache__/
 *.db
+web/public/data.json
+.hallmark/

@@ -5,6 +5,7 @@ Usage: python3 -m navigate.run [path/to/navigate.db]"""
 import sys
 from datetime import date, timedelta
 
+from . import export
 from .engine import FundInputs, evaluate
 from .sources import advisorkhoj, amfi, factsheets, mfapi
 from .scoring import USE_MANAGERS
@@ -135,6 +136,7 @@ def run(db_path: str = "navigate.db", today: date | None = None) -> dict:
     result["unavailable"] = unavailable
     result["failures"] = store.failures(today)
     store.save_results(today, result)
+    export.write(result, store, names)
     return result
 
 
