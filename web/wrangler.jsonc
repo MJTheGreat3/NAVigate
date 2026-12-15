@@ -1,0 +1,7 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "navigate",
+  "compatibility_date": "2026-12-08",
+  // Static files only; Cloudflare Access sits in front of the workers.dev address.
+  "assets": { "directory": "./dist" }
+}
