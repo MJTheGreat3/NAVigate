@@ -25,4 +25,7 @@ npm run build --silent
 npx wrangler deploy
 cd ..
 echo $now > $stamp
+# Dated off-Mac copy of the history; a failed upload is logged but doesn't make the run retry.
+(cd web && npx wrangler r2 object put "navigate-backup/navigate-$(date +%F).db" --file ../navigate.db --remote) \
+  || echo "== backup upload failed"
 echo "== done $(date '+%H:%M')"
