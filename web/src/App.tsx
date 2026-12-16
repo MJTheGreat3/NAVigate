@@ -1,5 +1,6 @@
 import { formatDate, useData } from "./data";
 import { href, useRoute } from "./router";
+import { Trends } from "./Trends";
 import { Compare, FundView, Health, Ranking, Top5 } from "./views";
 
 const VIEWS = [
@@ -7,6 +8,7 @@ const VIEWS = [
   { id: "compare", label: "Compare" },
   { id: "ranking", label: "Ranking" },
   { id: "fund", label: "Fund" },
+  { id: "trends", label: "Trends" },
   { id: "health", label: "Data health" },
 ];
 
@@ -48,6 +50,7 @@ export default function App() {
             {view === "compare" && <Compare data={load.data} route={route} />}
             {view === "ranking" && <Ranking data={load.data} route={route} />}
             {view === "fund" && <FundView data={load.data} route={route} />}
+            {view === "trends" && <Trends data={load.data} route={route} />}
             {view === "health" && <Health data={load.data} />}
           </>
         )}

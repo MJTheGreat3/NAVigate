@@ -126,3 +126,16 @@ class Engine(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class History(unittest.TestCase):
+    def test_series_align_with_dates_and_pad_missing_funds(self):
+        from navigate.export import build_history
+        entry = lambda o: {"overall": o, "tests": {"1": o}, "values": {"1A": o * 2}}
+        runs = [("2026-12-05", {"funds": {"A": entry(5)}, "category": entry(4)}),
+                ("2026-12-12", {"funds": {"A": entry(6), "B": entry(7)}, "category": entry(5)})]
+        h = build_history(runs)
+        self.assertEqual(h["dates"], ["2026-12-05", "2026-12-12"])
+        self.assertEqual(h["funds"]["A"]["1A"], [10, 12])
+        self.assertEqual(h["funds"]["B"]["overall"], [None, 7])
+        self.assertEqual(h["category"]["1"], [4, 5])

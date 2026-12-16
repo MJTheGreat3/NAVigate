@@ -42,21 +42,30 @@ export interface Data {
   };
 }
 
-export type Load = { state: "loading" } | { state: "error"; message: string } | { state: "ready"; data: Data };
+export interface History {
+  dates: string[];
+  funds: Record<string, Record<string, (number | null)[]>>;
+  category: Record<string, (number | null)[]>;
+}
 
-export function useData(): Load {
-  const [load, setLoad] = useState<Load>({ state: "loading" });
+export type Load<T = Data> = { state: "loading" } | { state: "error"; message: string } | { state: "ready"; data: T };
+
+function useJson<T>(file: string): Load<T> {
+  const [load, setLoad] = useState<Load<T>>({ state: "loading" });
   useEffect(() => {
-    fetch(`${import.meta.env.BASE_URL}data.json`, { cache: "no-cache" })
+    fetch(`${import.meta.env.BASE_URL}${file}`, { cache: "no-cache" })
       .then((r) => {
-        if (!r.ok) throw new Error(`data.json returned ${r.status}`);
-        return r.json() as Promise<Data>;
+        if (!r.ok) throw new Error(`${file} returned ${r.status}`);
+        return r.json() as Promise<T>;
       })
       .then((data) => setLoad({ state: "ready", data }))
       .catch((e: Error) => setLoad({ state: "error", message: e.message }));
-  }, []);
+  }, [file]);
   return load;
 }
+
+export const useData = () => useJson<Data>("data.json");
+export const useHistory = () => useJson<History>("history.json");
 
 /** "HDFC Large Cap Fund" -> "HDFC". Fund houses are what people say. */
 export const shortName = (name: string) =>

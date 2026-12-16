@@ -86,6 +86,24 @@ def build(result: dict, store: Store, names: dict[str, str]) -> dict:
     }
 
 
-def write(result: dict, store: Store, names: dict[str, str], path: str = "web/public/data.json") -> None:
-    Path(path).parent.mkdir(parents=True, exist_ok=True)
-    Path(path).write_text(json.dumps(build(result, store, names), default=_iso, indent=1))
+def build_history(runs: list[tuple[str, dict]]) -> dict:
+    """history.json payload: one series per fund and key, aligned with `dates`, None where a fund was not scored.
+    Keys are "overall", the test ids ("1".."4") and the metric codes ("1A".."4B")."""
+    dates = [d for d, _ in runs]
+    funds, category = {}, {}
+
+    def add(series: dict, i: int, entry: dict) -> None:
+        for k, v in {"overall": entry["overall"], **entry["tests"], **entry["values"]}.items():
+            series.setdefault(k, [None] * len(dates))[i] = None if v is None else round(v, 4)
+
+    for i, (_, payload) in enumerate(runs):
+        for name, f in payload["funds"].items():
+            add(funds.setdefault(name, {}), i, f)
+        add(category, i, payload["category"])
+    return {"dates": dates, "funds": funds, "category": category}
+
+
+def write(result: dict, store: Store, names: dict[str, str], folder: str = "web/public") -> None:
+    Path(folder).mkdir(parents=True, exist_ok=True)
+    Path(folder, "data.json").write_text(json.dumps(build(result, store, names), default=_iso, indent=1))
+    Path(folder, "history.json").write_text(json.dumps(build_history(store.results()), default=_iso))

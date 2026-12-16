@@ -7,5 +7,6 @@ docs/*.pdf
 __pycache__/
 *.db
 web/public/data.json
+web/public/history.json
 .hallmark/
 logs/

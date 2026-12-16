@@ -60,3 +60,7 @@ class Store:
     def save_results(self, run_date: date, payload: dict) -> None:
         self.db.execute("INSERT OR REPLACE INTO results VALUES (?, ?)", (run_date.isoformat(), _encode(payload)))
         self.db.commit()
+
+    def results(self) -> list[tuple[str, dict]]:
+        """Every scored run, oldest first."""
+        return [(d, json.loads(p)) for d, p in self.db.execute("SELECT run_date, payload FROM results ORDER BY run_date")]

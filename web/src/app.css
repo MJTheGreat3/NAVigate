@@ -83,6 +83,26 @@ select:focus-visible { outline-offset: -2px; }
 .asof dt { font-size: var(--text-sm); color: var(--color-muted); }
 .asof dd { margin: 0; font-weight: 500; }
 
+/* Trends: the fund in ink, the category average muted and dashed, so identity never rests on colour */
+.pickers-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 40rem; }
+.chart { position: relative; margin-bottom: var(--space-md); }
+.chart svg { display: block; touch-action: none; }
+.legend { display: flex; gap: var(--space-lg); list-style: none; padding: 0; margin: 0 0 var(--space-xs); font-size: var(--text-sm); color: var(--color-ink-2); }
+.swatch { display: inline-block; width: 16px; height: 0; border-top: 2px solid var(--color-ink); vertical-align: middle; margin-right: var(--space-2xs); }
+.swatch-cat { border-top: 2px dashed var(--color-muted); }
+.gridline { stroke: var(--color-rule); stroke-width: 1; }
+.tick { fill: var(--color-muted); font-family: var(--font-outlier); font-size: 12px; font-variant-numeric: tabular-nums; }
+.line-fund, .line-cat { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.line-fund { stroke: var(--color-ink); }
+.line-cat { stroke: var(--color-muted); stroke-dasharray: 5 4; }
+.dot-fund { fill: var(--color-ink); stroke: var(--color-paper); stroke-width: 2; }
+.dot-cat { fill: var(--color-paper); stroke: var(--color-muted); stroke-width: 2; }
+.crosshair { stroke: var(--color-rule-2); stroke-width: 1; }
+.tooltip { position: absolute; top: 40px; display: grid; gap: var(--space-3xs); min-width: 168px; padding: var(--space-xs) var(--space-sm); border-radius: var(--radius-input); background: var(--color-cotton); box-shadow: var(--edge-stock), var(--cast-stock); font-size: var(--text-sm); pointer-events: none; }
+.weekly { margin-bottom: var(--space-lg); }
+.weekly summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; color: var(--color-ink-2); font-weight: 500; }
+.weekly summary:focus-visible { outline-offset: 2px; }
+
 /* Health */
 .caveats { padding-left: var(--space-lg); display: grid; gap: var(--space-xs); max-width: 75ch; }
 
@@ -103,7 +123,7 @@ select:focus-visible { outline-offset: -2px; }
 @media (max-width: 40rem) {
   .bar-inner { flex-wrap: wrap; padding-block: var(--space-xs); }
   .views { width: 100%; }
-  .pickers { grid-template-columns: minmax(0, 1fr); }
+  .pickers, .pickers-2 { grid-template-columns: minmax(0, 1fr); }
   .test-toggle { grid-template-columns: minmax(0, 1fr) auto; }
   .test-toggle .muted { display: none; }
 }
