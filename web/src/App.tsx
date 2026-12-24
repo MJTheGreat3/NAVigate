@@ -1,5 +1,6 @@
 import { formatDate, useData } from "./data";
 import { Logo } from "./Logo";
+import { useSlidingThumb, useTheme } from "./motion";
 import { href, useRoute } from "./router";
 import { Trends } from "./Trends";
 import { Compare, FundView, Health, Ranking, Top5 } from "./views";
@@ -17,6 +18,10 @@ export default function App() {
   const load = useData();
   const route = useRoute();
   const view = VIEWS.some((v) => v.id === route.path[0]) ? route.path[0] : "top5";
+  const viewsRef = useSlidingThumb<HTMLElement>(view);
+  const { mode, toggle } = useTheme();
+  // Remount (and so replay the entry animation and bar fills) when the view or its tab changes, not on every query change.
+  const screen = ["top5", "compare", "ranking"].includes(view) ? route.path.slice(0, 2).join("/") || view : view;
 
   return (
     <>
@@ -24,12 +29,23 @@ export default function App() {
         <div className="container">
           <div className="bar-inner">
             <a className="wordmark" href={href("top5")} aria-label="NAVigate, top five"><Logo size={28} />NAVigate</a>
-            <nav className="views" aria-label="Views">
+            <nav className="views" aria-label="Views" ref={viewsRef}>
+              <span className="thumb" aria-hidden="true" />
               {VIEWS.map((v) => (
                 <a key={v.id} className="view-link" href={href(v.id)} aria-current={v.id === view ? "page" : undefined}>{v.label}</a>
               ))}
             </nav>
             {load.state === "ready" && <span className="asof-bar muted">As of {formatDate(load.data.asOf)}</span>}
+            <button type="button" className="theme-toggle" onClick={(e) => toggle(e.currentTarget)}
+              aria-label={mode === "dark" ? "Switch to light mode" : "Switch to dark mode"}>
+              <svg key={mode} className="theme-icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                {mode === "dark" ? (
+                  <><circle cx="12" cy="12" r="4.5" /><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" /></>
+                ) : (
+                  <path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z" />
+                )}
+              </svg>
+            </button>
           </div>
         </div>
       </header>
@@ -48,14 +64,14 @@ export default function App() {
           </div>
         )}
         {load.state === "ready" && (
-          <>
+          <div key={screen} className="view-enter">
             {view === "top5" && <Top5 data={load.data} route={route} />}
             {view === "compare" && <Compare data={load.data} route={route} />}
             {view === "ranking" && <Ranking data={load.data} route={route} />}
             {view === "fund" && <FundView data={load.data} route={route} />}
             {view === "trends" && <Trends data={load.data} route={route} />}
             {view === "health" && <Health data={load.data} />}
-          </>
+          </div>
         )}
       </main>
     </>

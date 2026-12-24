@@ -29,6 +29,7 @@
 }
 
 :root { color-scheme: light dark; }
+[data-mode="light"] { color-scheme: light; }
 [data-mode="dark"] {
   color-scheme: dark;
   --color-paper: #1A1512; --color-paper-2: #2A221D; --color-paper-3: #120E0C;

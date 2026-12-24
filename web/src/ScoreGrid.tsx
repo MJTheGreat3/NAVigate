@@ -1,4 +1,5 @@
 import { type Data, type Fund, formatValue, shortName } from "./data";
+import { useSlidingThumb } from "./motion";
 import { href } from "./router";
 
 export const TABS = [
@@ -20,8 +21,10 @@ export function Score({ value, max = 1 }: { value: number; max?: number }) {
 }
 
 export function TestTabs({ base, current, query }: { base: string; current: string; query?: Record<string, string> }) {
+  const ref = useSlidingThumb<HTMLElement>(current);
   return (
-    <nav className="tabs" aria-label="Test">
+    <nav className="tabs" aria-label="Test" ref={ref}>
+      <span className="thumb" aria-hidden="true" />
       {TABS.map((t) => (
         <a key={t.id} href={href(`${base}/${t.id}`, query)} className="tab" aria-current={t.id === current ? "page" : undefined}>
           {t.label}

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { type Data, formatDate, formatValue, shortName } from "./data";
+import { useSlidingThumb } from "./motion";
 import { href, go, type Route } from "./router";
 import { Score, ScoreGrid, TABS, TestTabs } from "./ScoreGrid";
 
@@ -73,6 +74,7 @@ export function Ranking({ data, route }: { data: Data; route: Route }) {
   const pages = Math.ceil(sorted.length / PAGE);
   const page = Math.min(Math.max(1, Number(route.query.get("page")) || 1), pages);
   const rows = sorted.slice((page - 1) * PAGE, page * PAGE);
+  const tabsRef = useSlidingThumb<HTMLElement>(showExcluded ? "excluded" : "scored");
 
   return (
     <section aria-labelledby="ranking-title">
@@ -80,7 +82,8 @@ export function Ranking({ data, route }: { data: Data; route: Route }) {
         <h1 id="ranking-title">All large cap funds</h1>
         <p className="muted">Funds need five years of history to be scored.</p>
       </header>
-      <nav className="tabs" aria-label="Funds">
+      <nav className="tabs" aria-label="Funds" ref={tabsRef}>
+        <span className="thumb" aria-hidden="true" />
         <a className="tab" href={href("ranking")} aria-current={showExcluded ? undefined : "page"}>Scored ({data.funds.length})</a>
         <a className="tab" href={href("ranking/excluded")} aria-current={showExcluded ? "page" : undefined}>Excluded ({data.excluded.length})</a>
       </nav>
