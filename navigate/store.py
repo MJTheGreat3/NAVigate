@@ -10,7 +10,14 @@ CREATE TABLE IF NOT EXISTS latest (
     fund TEXT, field TEXT, run_date TEXT, value TEXT, PRIMARY KEY (fund, field));
 CREATE TABLE IF NOT EXISTS ter_months (month TEXT, fund TEXT, ter REAL, PRIMARY KEY (month, fund));
 CREATE TABLE IF NOT EXISTS failures (run_date TEXT, fund TEXT, source TEXT, error TEXT);
-CREATE TABLE IF NOT EXISTS results (run_date TEXT PRIMARY KEY, payload TEXT);
+CREATE TABLE IF NOT EXISTS results (run_date TEXT, category TEXT, payload TEXT, PRIMARY KEY (run_date, category));
+"""
+# Results stored before flexi cap was added have no category; they are all large cap.
+MIGRATE_RESULTS = """
+ALTER TABLE results RENAME TO results_v1;
+CREATE TABLE results (run_date TEXT, category TEXT, payload TEXT, PRIMARY KEY (run_date, category));
+INSERT INTO results SELECT run_date, 'large', payload FROM results_v1;
+DROP TABLE results_v1;
 """
 
 
@@ -22,6 +29,8 @@ class Store:
     def __init__(self, path: str):
         self.db = sqlite3.connect(path)
         self.db.executescript(SCHEMA)
+        if "category" not in {r[1] for r in self.db.execute("PRAGMA table_info(results)")}:
+            self.db.executescript(MIGRATE_RESULTS)
 
     def save(self, run_date: date, fund: str, field: str, value) -> None:
         self.db.execute("INSERT OR REPLACE INTO latest VALUES (?, ?, ?, ?)",
@@ -57,10 +66,12 @@ class Store:
             (fund, *months)))
         return [found[m] for m in months if m in found]
 
-    def save_results(self, run_date: date, payload: dict) -> None:
-        self.db.execute("INSERT OR REPLACE INTO results VALUES (?, ?)", (run_date.isoformat(), _encode(payload)))
+    def save_results(self, run_date: date, category: str, payload: dict) -> None:
+        self.db.execute("INSERT OR REPLACE INTO results VALUES (?, ?, ?)",
+                        (run_date.isoformat(), category, _encode(payload)))
         self.db.commit()
 
-    def results(self) -> list[tuple[str, dict]]:
-        """Every scored run, oldest first."""
-        return [(d, json.loads(p)) for d, p in self.db.execute("SELECT run_date, payload FROM results ORDER BY run_date")]
+    def results(self, category: str) -> list[tuple[str, dict]]:
+        """Every scored run of one category, oldest first."""
+        return [(d, json.loads(p)) for d, p in self.db.execute(
+            "SELECT run_date, payload FROM results WHERE category = ? ORDER BY run_date", (category,))]

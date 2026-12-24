@@ -11,7 +11,12 @@ from ..http import fetch, fetch_bytes, fetch_json
 NAV_ALL = "https://www.amfiindia.com/spages/NAVAll.txt"
 PERFORMANCE = "https://www.amfiindia.com/gateway/pollingsebi/api/amfi/fundperformance"
 PERFORMANCE_FILTERS = "https://www.amfiindia.com/gateway/pollingsebi/api/amfi/fundperformancefilters"
-LARGE_CAP = {"maturityType": 1, "category": 1, "subCategory": 1}  # Open Ended / Equity / Large Cap
+# Per fund category: AMFI performance API sub-category (Open Ended / Equity / ...), the NAVAll section
+# and TER "Scheme Category" endings, and Advisorkhoj's category name.
+CATEGORIES = {
+    "large": {"sub": 1, "section": "Large Cap Fund)", "ter": "- Large Cap Fund", "advisorkhoj": "Equity: Large Cap"},
+    "flexi": {"sub": 3, "section": "Flexi Cap Fund)", "ter": "- Flexi Cap Fund", "advisorkhoj": "Equity: Flexi Cap"},
+}
 TER_EXCEL = "https://www.amfiindia.com/api/populate-te-rdata-revised?MF_ID=All&Month={month}&strCat=-1&strType=-1&excel=true"
 
 _NOT_GROWTH = ("income", "idcw", "payout", "dividend", "bonus")
@@ -20,12 +25,12 @@ _NOT_GROWTH = ("income", "idcw", "payout", "dividend", "bonus")
 def fund_key(name: str) -> str:
     """Normalised fund name for joining sources: 'UTI - Large Cap Fund' == 'UTI Large Cap Fund'."""
     name = re.sub(r"\(.*?\)", " ", name.lower())
-    name = name.replace("largecap", "large cap").replace(" mf ", " ")
+    name = name.replace("largecap", "large cap").replace("flexicap", "flexi cap").replace(" mf ", " ")
     return " ".join(re.sub(r"[^a-z0-9]+", " ", name).replace(" fund", " ").split())
 
 
-def parse_large_cap_direct_growth(nav_all: str) -> list[dict]:
-    """Large cap Direct-Growth schemes from NAVAll.txt as {code, isin, name}."""
+def parse_direct_growth(nav_all: str, category: str = "large") -> list[dict]:
+    """Direct-Growth schemes of one category from NAVAll.txt as {code, isin, name}."""
     section, rows = "", []
     for line in nav_all.splitlines():
         cols = line.split(";")
@@ -33,7 +38,7 @@ def parse_large_cap_direct_growth(nav_all: str) -> list[dict]:
             if cols[0].strip().startswith(("Open Ended", "Close Ended", "Interval")):
                 section = cols[0]
             continue
-        if "Large Cap Fund)" in section and len(cols) >= 8 and cols[0].isdigit():
+        if CATEGORIES[category]["section"] in section and len(cols) >= 8 and cols[0].isdigit():
             rows.append({"code": cols[0], "isin": cols[1], "reinvest_isin": cols[2], "name": cols[3].strip(),
                          "plan": cols[4].strip().lower(), "option": cols[5].strip().lower(), "nav": float(cols[6])})
 
@@ -51,17 +56,17 @@ def parse_large_cap_direct_growth(nav_all: str) -> list[dict]:
     return [{"code": r["code"], "isin": r["isin"], "name": r["name"]} for r in picked.values()]
 
 
-def large_cap_direct_growth() -> list[dict]:
-    return parse_large_cap_direct_growth(fetch(NAV_ALL))
+def direct_growth(category: str) -> list[dict]:
+    return parse_direct_growth(fetch(NAV_ALL), category)
 
 
-def performance() -> dict[str, dict]:
-    """Latest AMFI fund performance for large cap funds, keyed by fund_key(name):
+def performance(category: str) -> dict[str, dict]:
+    """Latest AMFI fund performance for one category's funds, keyed by fund_key(name):
     {name, benchmark, benchmark_5y (%), direct_5y (%), aum (crore), as_of}."""
     # The filters' reportDate can be a weekend or holiday with no data; step back to the last one with data.
     day = datetime.strptime(fetch_json(PERFORMANCE_FILTERS, json_body={})["data"]["reportDate"], "%d-%b-%Y")
     for _ in range(10):
-        rows = fetch_json(PERFORMANCE, json_body={**LARGE_CAP, "mfid": 0, "reportDate": day.strftime("%d-%b-%Y")})["data"]
+        rows = fetch_json(PERFORMANCE, json_body={"maturityType": 1, "category": 1, "subCategory": CATEGORIES[category]["sub"], "mfid": 0, "reportDate": day.strftime("%d-%b-%Y")})["data"]
         if rows:
             break
         day -= timedelta(days=1)
@@ -118,15 +123,16 @@ RENAMED = {fund_key(old): fund_key(new) for old, new in [
 
 
 def parse_ter_month(data: bytes) -> dict[str, float]:
-    """{fund_key: Direct-plan total TER (%) on the last date of the month} for large cap funds,
+    """{fund_key: Direct-plan total TER (%) on the last date of the month} for every category's funds,
     with old fund names mapped to current ones."""
+    endings = tuple(c["ter"] for c in CATEGORIES.values())
     rows = _xlsx_rows(data)
     header = next(rows)
     name, cat, day, ter = (header.index(h) for h in
                            ("Scheme Name", "Scheme Category", "TER Date", "Direct Plan - Total TER (%)"))
     latest: dict[str, tuple[float, float]] = {}
     for r in rows:
-        if len(r) > ter and r[cat].endswith("- Large Cap Fund") and r[ter]:
+        if len(r) > ter and r[cat].endswith(endings) and r[ter]:
             key = RENAMED.get(fund_key(r[name]), fund_key(r[name]))
             serial = float(r[day])
             if key not in latest or serial >= latest[key][0]:

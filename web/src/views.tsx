@@ -11,7 +11,7 @@ export function Top5({ data, route }: { data: Data; route: Route }) {
   return (
     <section aria-labelledby="top5-title">
       <header className="view-head">
-        <h1 id="top5-title">Top 5 Large Cap Funds</h1>
+        <h1 id="top5-title">Top 5 {data.kind.label} Funds</h1>
       </header>
       <TestTabs base="top5" current={tab} />
       <ScoreGrid data={data} funds={data.funds.slice(0, 5)} tab={tab} />
@@ -72,7 +72,7 @@ export function Ranking({ data, route }: { data: Data; route: Route }) {
   return (
     <section aria-labelledby="ranking-title">
       <header className="view-head">
-        <h1 id="ranking-title">All Large Cap Funds</h1>
+        <h1 id="ranking-title">All {data.kind.label} Funds</h1>
       </header>
       <nav className="tabs" aria-label="Funds" ref={tabsRef}>
         <span className="thumb" aria-hidden="true" />
@@ -89,7 +89,7 @@ export function Ranking({ data, route }: { data: Data; route: Route }) {
           </table>
         </div>
       ) : showExcluded ? (
-        <p className="empty">No funds over ₹5,000 Cr are excluded this week</p>
+        <p className="empty">No funds {data.kind.minAum ? `over ${formatValue(data.kind.minAum, "Cr")} ` : ""}are excluded this week</p>
       ) : (
         <>
           <div className="table-wrap">

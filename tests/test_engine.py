@@ -154,7 +154,8 @@ class History(unittest.TestCase):
 
         result = {"as_of": "2026-12-05", "risk_free": 6, "funds": {"Big": entry, "Small": entry}, "excluded": ["Young"],
                   "category": entry}
-        d = build(result, FakeStore(), {k: k for k in perf})
+        d = build(result, FakeStore(), {k: k for k in perf}, "large")
+        self.assertEqual(build(result, FakeStore(), {k: k for k in perf}, "flexi")["funds"][1]["name"], "Small")
         self.assertEqual([f["name"] for f in d["funds"]], ["Big"])
         self.assertEqual(d["category"]["size"], 2)
         self.assertEqual(d["excluded"], [])

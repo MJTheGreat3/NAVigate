@@ -28,6 +28,21 @@ def _guard(store: Store, today: date, fund: str, source: str, fn):
         return None
 
 
+def checked_info(store: Store, today: date, key: str, new: dict) -> dict:
+    """Advisorkhoj sometimes blanks a fund's indicators or scales its turnover by 10 to 1,000,000.
+    Keep the last good value for a blank field, and for a turnover over 500 or more than 3x off last week's."""
+    old = (store.last_good(key, "info") or (None, {}))[1]
+    out = {k: v if v is not None else old.get(k) for k, v in new.items()}
+    t_new, t_old = new["turnover"], old.get("turnover")
+    if t_new is not None and (t_new > 500 or t_old and not t_old / 3 <= t_new <= t_old * 3):
+        # shortcut: a held value is re-saved with today's date, so it never goes stale; the failure
+        # below shows on Data Health every week it happens. Add an age limit if Advisorkhoj stays broken.
+        out["turnover"] = t_old
+    if out != new:
+        store.fail(today, key, "advisorkhoj info", f"suspect values {new}; kept last good {out}")
+    return out
+
+
 def ter_months_needed(today: date, n: int = TER_MONTHS) -> list[str]:
     """The last n complete months before today's month, oldest first, as 'MM-YYYY'."""
     y, m = today.year, today.month
@@ -38,16 +53,18 @@ def ter_months_needed(today: date, n: int = TER_MONTHS) -> list[str]:
     return out[::-1]
 
 
-def fetch_all(store: Store, today: date) -> dict[str, str]:
-    """Fetch every source into the store. Returns {fund key: display name}."""
-    funds = {amfi.fund_key(f["name"]): f for f in amfi.large_cap_direct_growth()}  # no fund list, no run
-    perf = _guard(store, today, "*", "amfi performance", amfi.performance) or {}
-
-    months = ter_months_needed(today)
-    for month in sorted(set(months) - store.ter_months()):
+def fetch_ter(store: Store, today: date) -> None:
+    """Download the TER months not cached yet; each month's file covers every category."""
+    for month in sorted(set(ter_months_needed(today)) - store.ter_months()):
         values = _guard(store, today, "*", f"amfi ter {month}", lambda: amfi.ter_month(month))
         if values is not None:
             store.save_ter_month(month, values)
+
+
+def fetch_all(store: Store, today: date, category: str) -> dict[str, str]:
+    """Fetch one category's sources into the store. Returns {fund key: display name}."""
+    funds = {amfi.fund_key(f["name"]): f for f in amfi.direct_growth(category)}  # no fund list, no run
+    perf = _guard(store, today, "*", f"amfi performance {category}", lambda: amfi.performance(category)) or {}
 
     shorts = {}
     for key, f in funds.items():
@@ -78,13 +95,14 @@ def fetch_all(store: Store, today: date) -> dict[str, str]:
                                lambda: factsheets.managers(house, name, today))
                 if found:
                     store.save(today, key, "managers", found)
-        for field, fn in (("info", lambda: advisorkhoj.info(names["short"])),
+        for field, fn in (("info", lambda: checked_info(store, today, key, advisorkhoj.info(names["short"]))),
                           ("portfolio", lambda: advisorkhoj.portfolio(names["slug"]))):
             value = _guard(store, today, key, f"advisorkhoj {field}", fn)
             if value is not None:
                 store.save(today, key, field, value)
 
-    captured = _guard(store, today, "*", "advisorkhoj capture", lambda: advisorkhoj.capture(list(shorts))) or {}
+    captured = _guard(store, today, "*", f"advisorkhoj capture {category}",
+                      lambda: advisorkhoj.capture(list(shorts), category)) or {}
     for short, key in shorts.items():
         if short in captured:
             store.save(today, key, "capture", captured[short])
@@ -127,26 +145,34 @@ def build_inputs(store: Store, today: date, names: dict[str, str]) -> tuple[list
     return inputs, unavailable
 
 
-def run(db_path: str = "navigate.db", today: date | None = None) -> dict:
+def run(db_path: str = "navigate.db", today: date | None = None) -> dict[str, dict]:
+    """Fetch, score, store and export every category. Returns {category: result}."""
     today = today or date.today()
     store = Store(db_path)
-    names = fetch_all(store, today)
-    inputs, unavailable = build_inputs(store, today, names)
-    result = evaluate(inputs, today)
-    result["unavailable"] = unavailable
-    result["failures"] = store.failures(today)
-    store.save_results(today, result)
-    export.write(result, store, names)
-    return result
+    fetch_ter(store, today)
+    results = {}
+    for category in amfi.CATEGORIES:
+        names = fetch_all(store, today, category)
+        inputs, unavailable = build_inputs(store, today, names)
+        result = evaluate(inputs, today)
+        result["unavailable"] = unavailable
+        others = set(amfi.CATEGORIES) - {category}
+        result["failures"] = [(fund, source, error) for fund, source, error in store.failures(today)
+                              if fund in names or fund == "*" and not others & set(source.split())]
+        store.save_results(today, category, result)
+        export.write(result, store, names, category)
+        results[category] = result
+    return results
 
 
 if __name__ == "__main__":
-    r = run(*sys.argv[1:2])
-    ranked = sorted(r["funds"].items(), key=lambda kv: -kv[1]["overall"])
-    for name, f in ranked:
-        print(f"{f['overall']:5.2f}  " + "  ".join(f"T{t} {s:4.1f}" for t, s in f["tests"].items()) + f"  {name}")
-    print(f"category average: {r['category']['overall']:.2f}; risk-free {r['risk_free']}")
-    for name, fields in r["unavailable"].items():
-        print(f"data unavailable: {name} ({', '.join(fields)})")
-    for fund, source, error in r["failures"]:
-        print(f"failed: {fund} / {source}: {error}")
+    for category, r in run(*sys.argv[1:2]).items():
+        print(f"== {category}")
+        ranked = sorted(r["funds"].items(), key=lambda kv: -kv[1]["overall"])
+        for name, f in ranked:
+            print(f"{f['overall']:5.2f}  " + "  ".join(f"T{t} {s:4.1f}" for t, s in f["tests"].items()) + f"  {name}")
+        print(f"category average: {r['category']['overall']:.2f}; risk-free {r['risk_free']}")
+        for name, fields in r["unavailable"].items():
+            print(f"data unavailable: {name} ({', '.join(fields)})")
+        for fund, source, error in r["failures"]:
+            print(f"failed: {fund} / {source}: {error}")

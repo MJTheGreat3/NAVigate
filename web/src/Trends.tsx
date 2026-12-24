@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { type Data, type History, fixed2, formatDate, formatValue, shortName, signed2, useHistory } from "./data";
+import { type Category, type Data, type History, fixed2, formatDate, formatValue, shortName, signed2, useHistory } from "./data";
 import { Picker } from "./Picker";
 import { href, go, type Route } from "./router";
 
@@ -152,8 +152,8 @@ function TrendsReady({ data, history, route }: { data: Data; history: History; r
   );
 }
 
-export function Trends({ data, route }: { data: Data; route: Route }) {
-  const load = useHistory();
+export function Trends({ data, route, category }: { data: Data; route: Route; category: Category }) {
+  const load = useHistory(category);
   if (load.state === "loading") return <div className="skeleton" aria-busy="true" aria-label="Loading history"><div className="sk-table" /></div>;
   if (load.state === "error") return <div className="error" role="alert"><h1>History Could Not Be Loaded</h1><p>{load.message}.</p></div>;
   return <TrendsReady data={data} history={load.data} route={route} />;

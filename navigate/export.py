@@ -8,7 +8,9 @@ from .scoring import MARKS, METRICS, TEST_WEIGHTS
 from .store import Store
 
 TESTS = {"1": "Returns", "2": "Portfolio", "3": "Safety", "4": "Cost & Size"}
-MIN_AUM = 5000  # crore; smaller funds are still scored (so the category average is unchanged) but not shown
+# Crore; smaller funds are still scored (so the category average is unchanged) but not shown.
+MIN_AUM = {"large": 5000, "flexi": 0}
+LABELS = {"large": "Large Cap", "flexi": "Flexi Cap"}
 
 # Display text per metric: the sheet's scoring band and where the value comes from.
 DISPLAY = {
@@ -34,18 +36,19 @@ DISPLAY = {
 UNITS = {"1A": "%", "1B": "pp", "1C": "pp", "2A": "%", "2B": "%", "2C": "%", "2D": "%", "2E": "%",
          "3A": "pp", "3D": "%", "4A": "%", "4B": "Cr"}
 # Known data problems worth showing to the reader, until they go away.
-CAVEATS = [
-    "HDFC Large Cap's turnover on Advisorkhoj (30.6%) is out of date; its October factsheet says 15.34%. "
-    "Its 2E score is too high until Advisorkhoj updates.",
-    "Fund manager metrics (4C, 4D) are not scored; Test 4 uses expense ratio and AUM at equal weight.",
-]
+CAVEATS = {
+    "large": ["HDFC Large Cap's turnover on Advisorkhoj (30.6%) is out of date; its October factsheet says 15.34%. "
+              "Its 2E score is too high until Advisorkhoj updates."],
+    "flexi": ["Flexi cap funds are scored with the large cap bands from the owner's sheet until flexi cap bands are set."],
+}
+SHARED_CAVEATS = ["Fund manager metrics (4C, 4D) are not scored; Test 4 uses expense ratio and AUM at equal weight."]
 
 
 def _iso(d):
     return d.isoformat() if isinstance(d, (date, datetime)) else d
 
 
-def build(result: dict, store: Store, names: dict[str, str]) -> dict:
+def build(result: dict, store: Store, names: dict[str, str], category: str = "large") -> dict:
     """data.json payload. `names` maps store keys to display names."""
     key_of = {name: key for key, name in names.items()}
     funds = []
@@ -66,8 +69,9 @@ def build(result: dict, store: Store, names: dict[str, str]) -> dict:
             "asOf": {"nav": navs[1][-1][0], "portfolio": portfolio[1]["as_of"], "amfi": perf["as_of"],
                      "fetched": _iso(min(store.last_good(key, x)[0] for x in ("navs", "info", "portfolio", "capture")))},
         })
-    funds = sorted((f for f in funds if f["aum"] >= MIN_AUM), key=lambda f: -f["aum"])
+    funds = sorted((f for f in funds if f["aum"] >= MIN_AUM[category]), key=lambda f: -f["aum"])
     return {
+        "kind": {"id": category, "label": LABELS[category], "minAum": MIN_AUM[category]},
         "generatedAt": datetime.now().isoformat(timespec="seconds"),
         "asOf": _iso(result["as_of"]),
         "riskFree": result["risk_free"],
@@ -79,11 +83,11 @@ def build(result: dict, store: Store, names: dict[str, str]) -> dict:
         "funds": funds,
         "category": {**{k: result["category"][k] for k in ("values", "scores", "tests", "overall")}, "size": len(result["funds"])},
         "excluded": [{"name": n, "reason": "Under 5 Years of NAV History"} for n in result.get("excluded", [])
-                     if (store.last_good(key_of[n], "perf") or (None, {}))[1].get("aum", 0) >= MIN_AUM],
+                     if (store.last_good(key_of[n], "perf") or (None, {}))[1].get("aum", 0) >= MIN_AUM[category]],
         "health": {
             "unavailable": [{"name": n, "fields": fs} for n, fs in result.get("unavailable", {}).items()],
             "failures": [{"fund": f, "source": s, "error": e} for f, s, e in result.get("failures", [])],
-            "caveats": CAVEATS,
+            "caveats": CAVEATS[category] + SHARED_CAVEATS,
         },
     }
 
@@ -105,7 +109,8 @@ def build_history(runs: list[tuple[str, dict]]) -> dict:
     return {"dates": dates, "funds": funds, "category": category}
 
 
-def write(result: dict, store: Store, names: dict[str, str], folder: str = "web/public") -> None:
+def write(result: dict, store: Store, names: dict[str, str], category: str, folder: str = "web/public/data") -> None:
+    """web/public/data/<category>.json and <category>-history.json."""
     Path(folder).mkdir(parents=True, exist_ok=True)
-    Path(folder, "data.json").write_text(json.dumps(build(result, store, names), default=_iso, indent=1))
-    Path(folder, "history.json").write_text(json.dumps(build_history(store.results()), default=_iso))
+    Path(folder, f"{category}.json").write_text(json.dumps(build(result, store, names, category), default=_iso, indent=1))
+    Path(folder, f"{category}-history.json").write_text(json.dumps(build_history(store.results(category)), default=_iso))

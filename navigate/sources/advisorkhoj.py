@@ -10,7 +10,7 @@ import urllib.parse
 from datetime import datetime
 
 from ..http import fetch
-from .amfi import fund_key
+from .amfi import CATEGORIES, fund_key
 
 BASE = "https://www.advisorkhoj.com/mutual-funds-research/"
 _PLAN_WORDS = {"dir", "direct", "gr", "growth", "plan", "option", "reg", "regular"}
@@ -112,11 +112,11 @@ def parse_capture(page: str) -> dict[str, dict]:
     return out
 
 
-def capture(shorts: list[str], years: int = 5) -> dict[str, dict]:
+def capture(shorts: list[str], category: str, years: int = 5) -> dict[str, dict]:
     """5-year capture ratios. The tool takes at most 4 funds per request."""
     out = {}
     for i in range(0, len(shorts), 4):
-        q = urllib.parse.urlencode({"category": "Equity: Large Cap", "schemes": ",".join(shorts[i:i + 4]),
+        q = urllib.parse.urlencode({"category": CATEGORIES[category]["advisorkhoj"], "schemes": ",".join(shorts[i:i + 4]),
                                     "period": str(years)})
         out.update(parse_capture(fetch(BASE + "market-capture-ratio?" + q)))
     return out

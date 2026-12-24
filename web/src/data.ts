@@ -25,7 +25,10 @@ export interface Metric {
   unit: string;
 }
 
+export type Category = "large" | "flexi";
+
 export interface Data {
+  kind: { id: Category; label: string; minAum: number };
   generatedAt: string;
   asOf: string;
   riskFree: number | null;
@@ -53,6 +56,7 @@ export type Load<T = Data> = { state: "loading" } | { state: "error"; message: s
 function useJson<T>(file: string): Load<T> {
   const [load, setLoad] = useState<Load<T>>({ state: "loading" });
   useEffect(() => {
+    setLoad({ state: "loading" });
     fetch(`${import.meta.env.BASE_URL}${file}`, { cache: "no-cache" })
       .then((r) => {
         if (!r.ok) throw new Error(`${file} returned ${r.status}`);
@@ -64,8 +68,8 @@ function useJson<T>(file: string): Load<T> {
   return load;
 }
 
-export const useData = () => useJson<Data>("data.json");
-export const useHistory = () => useJson<History>("history.json");
+export const useData = (category: Category) => useJson<Data>(`data/${category}.json`);
+export const useHistory = (category: Category) => useJson<History>(`data/${category}-history.json`);
 
 /** "HDFC Large Cap Fund" -> "HDFC". Fund houses are what people say. */
 export const shortName = (name: string) =>

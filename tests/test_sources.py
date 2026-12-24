@@ -26,13 +26,20 @@ Motilal Oswal Mutual Fund
 Open Ended Schemes(Equity Scheme - Large & Mid Cap Fund)
 
 130498;INF179K01UT0;-;HDFC Large and Mid Cap Fund;Direct Plan;Growth Option;400.0;11-Dec-2026
+
+Open Ended Schemes(Equity Schemes - Flexi Cap Fund)
+
+122639;INF879O01027;-;Parag Parikh Flexi Cap Fund;Direct Plan;Growth Option;95.1;11-Dec-2026
 """
 
 
 class Amfi(unittest.TestCase):
     def test_direct_growth_picks(self):
-        codes = {f["name"]: f["code"] for f in amfi.parse_large_cap_direct_growth(NAV_ALL)}
+        codes = {f["name"]: f["code"] for f in amfi.parse_direct_growth(NAV_ALL)}
         self.assertEqual(codes, {"HDFC Large Cap Fund": "119018", "Motilal Oswal Large Cap Fund": "152354"})
+        flexi = {f["name"]: f["code"] for f in amfi.parse_direct_growth(NAV_ALL, "flexi")}
+        self.assertEqual(flexi, {"Parag Parikh Flexi Cap Fund": "122639"})
+        self.assertEqual(amfi.fund_key("Kotak Flexicap Fund"), "kotak flexi cap")
 
     def test_fund_key_and_renames(self):
         self.assertEqual(amfi.fund_key("UTI - Large Cap Fund"), amfi.fund_key("UTI Large Cap Fund"))
@@ -116,3 +123,32 @@ class Run(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class StoreMigration(unittest.TestCase):
+    def test_results_without_category_become_large_cap(self):
+        import sqlite3, tempfile, os
+        path = os.path.join(tempfile.mkdtemp(), "old.db")
+        db = sqlite3.connect(path)
+        db.execute("CREATE TABLE results (run_date TEXT PRIMARY KEY, payload TEXT)")
+        db.execute("INSERT INTO results VALUES ('2026-12-14', '{\"x\": 1}')")
+        db.commit()
+        db.close()
+        store = Store(path)
+        self.assertEqual(store.results("large"), [("2026-12-14", {"x": 1})])
+        self.assertEqual(store.results("flexi"), [])
+        Store(path)  # opening again must not migrate twice
+
+
+class InfoCheck(unittest.TestCase):
+    def test_suspect_turnover_and_blanks_keep_last_good(self):
+        from datetime import date
+        from navigate.run import checked_info
+        store, today = Store(":memory:"), date(2026, 12, 26)
+        store.save(date(2026, 12, 19), "a", "info", {"turnover": 0.17, "sharpe": 0.4, "alpha": 1.0})
+        self.assertEqual(checked_info(store, today, "a", {"turnover": 1.7, "sharpe": 0.5, "alpha": None}),
+                         {"turnover": 0.17, "sharpe": 0.5, "alpha": 1.0})
+        self.assertEqual(checked_info(store, today, "a", {"turnover": 0.3, "sharpe": 0.5, "alpha": 1.1})["turnover"], 0.3)
+        self.assertIsNone(checked_info(store, today, "new", {"turnover": 900000.0, "sharpe": 0.5, "alpha": 1})["turnover"])
+        self.assertEqual(len(store.failures(today)), 2)
+

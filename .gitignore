@@ -6,8 +6,7 @@ docs/*.pdf
 .DS_Store
 __pycache__/
 *.db
-web/public/data.json
-web/public/history.json
+web/public/data/
 .hallmark/
 logs/
 .superpowers/

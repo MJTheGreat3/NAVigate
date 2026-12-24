@@ -1,4 +1,5 @@
-import { formatDate, useData } from "./data";
+import { useState } from "react";
+import { type Category, formatDate, useData } from "./data";
 import { Logo } from "./Logo";
 import { useSlidingThumb, useTheme } from "./motion";
 import { href, useRoute } from "./router";
@@ -14,21 +15,53 @@ const VIEWS = [
   { id: "health", label: "Data Health" },
 ];
 
+const CATEGORIES: { id: Category; label: string }[] = [
+  { id: "large", label: "Large" },
+  { id: "flexi", label: "Flexi" },
+];
+const CATEGORY_KEY = "navigate-category";
+
+function savedCategory(): Category {
+  try {
+    return localStorage.getItem(CATEGORY_KEY) === "flexi" ? "flexi" : "large";
+  } catch {
+    return "large"; // storage blocked: start on large cap
+  }
+}
+
 export default function App() {
-  const load = useData();
+  const [category, setCategory] = useState(savedCategory);
+  const load = useData(category);
+  const categoryRef = useSlidingThumb<HTMLDivElement>(category);
+  const pick = (c: Category) => {
+    setCategory(c);
+    try {
+      localStorage.setItem(CATEGORY_KEY, c);
+    } catch {
+      // storage blocked: the choice lasts for this visit only
+    }
+  };
   const route = useRoute();
   const view = VIEWS.some((v) => v.id === route.path[0]) ? route.path[0] : "top5";
   const viewsRef = useSlidingThumb<HTMLElement>(view);
   const { mode, toggle } = useTheme();
   // Remount (and so replay the entry animation and bar fills) when the view or its tab changes, not on every query change.
-  const screen = ["top5", "compare", "ranking"].includes(view) ? route.path.slice(0, 2).join("/") || view : view;
+  const screen = category + (["top5", "compare", "ranking"].includes(view) ? route.path.slice(0, 2).join("/") || view : view);
 
   return (
     <>
       <header className="bar">
         <div className="container">
           <div className="bar-inner">
-            <a className="wordmark" href={href("top5")} aria-label="NAVigate, top five"><Logo size={28} />NAVigate</a>
+            <a className="wordmark" href={href("top5")} aria-label="NAVigate, top five"><Logo size={28} /><span className="wordmark-text">NAVigate</span></a>
+            <div className="cat-switch" role="group" aria-label="Fund category" ref={categoryRef}>
+              <span className="thumb" aria-hidden="true" />
+              {CATEGORIES.map((c) => (
+                <button key={c.id} type="button" className="cat-option" aria-pressed={c.id === category} onClick={() => pick(c.id)}>
+                  {c.label}<span className="cat-cap"> Cap</span>
+                </button>
+              ))}
+            </div>
             <nav className="views" aria-label="Views" ref={viewsRef}>
               <span className="thumb" aria-hidden="true" />
               {VIEWS.map((v) => (
@@ -69,7 +102,7 @@ export default function App() {
             {view === "compare" && <Compare data={load.data} route={route} />}
             {view === "ranking" && <Ranking data={load.data} route={route} />}
             {view === "fund" && <FundView data={load.data} route={route} />}
-            {view === "trends" && <Trends data={load.data} route={route} />}
+            {view === "trends" && <Trends data={load.data} route={route} category={category} />}
             {view === "health" && <Health data={load.data} />}
           </div>
         )}
