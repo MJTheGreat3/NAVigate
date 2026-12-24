@@ -15,8 +15,16 @@ due=$(date -v-${days_back}d -v10H -v0M -v0S +%s)
 if [[ "${1:-}" != --force && -f $stamp ]] && (( $(cat $stamp) >= due )); then
   exit 0
 fi
-mkdir logs/lock 2>/dev/null || { echo "== $(date '+%Y-%m-%d %H:%M') another run is in progress"; exit 0; }
-trap 'rmdir logs/lock' EXIT
+lock=$PWD/logs/lock  # absolute: the script cds into web/ before the trap fires
+if ! mkdir $lock 2>/dev/null; then
+  if kill -0 "$(cat $lock/pid 2>/dev/null)" 2>/dev/null; then
+    echo "== $(date '+%Y-%m-%d %H:%M') another run is in progress"
+    exit 0
+  fi
+  echo "== $(date '+%Y-%m-%d %H:%M') previous run died without cleaning up; taking over its lock"
+fi
+echo $$ > $lock/pid
+trap 'rm -rf $lock' EXIT
 
 echo "== $(date '+%Y-%m-%d %H:%M') NAVigate weekly run"
 python3 -m navigate.run navigate.db
