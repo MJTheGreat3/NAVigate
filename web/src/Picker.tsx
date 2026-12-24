@@ -28,7 +28,10 @@ export function Picker({ label, value, options, onChange, placeholder = "Choose"
     document.addEventListener("pointerdown", away);
     return () => document.removeEventListener("pointerdown", away);
   }, [open]);
-  useEffect(() => list.current?.children[active]?.scrollIntoView({ block: "nearest" }), [active, open]);
+  // Braces matter: newer Chrome returns a Promise from scrollIntoView, and React would call it as a cleanup.
+  useEffect(() => {
+    list.current?.children[active]?.scrollIntoView({ block: "nearest" });
+  }, [active, open]);
 
   const show = () => {
     setQuery("");
