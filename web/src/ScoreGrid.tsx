@@ -1,4 +1,4 @@
-import { type Data, type Fund, formatValue, shortName } from "./data";
+import { type Data, type Fund, fixed2, formatValue, shortName } from "./data";
 import { useSlidingThumb } from "./motion";
 import { href } from "./router";
 
@@ -15,7 +15,7 @@ export function Score({ value, max = 1 }: { value: number; max?: number }) {
   return (
     <span className="score" style={{ "--s": value / max } as React.CSSProperties}>
       <span className="score-groove" aria-hidden="true"><span className="score-fill" /></span>
-      <span className="score-num num">{max === 1 ? value.toFixed(2) : value.toFixed(1)}</span>
+      <span className="score-num num">{fixed2(value)}</span>
     </span>
   );
 }
@@ -44,7 +44,7 @@ export function ScoreGrid({ data, funds, tab }: { data: Data; funds: Fund[]; tab
         {columns.map(({ key, fund }) => (
           <th scope="col" key={key} className={fund ? "" : "category"}>
             {fund ? <a href={href(`fund/${fund.id}`)}>{shortName(fund.name)}</a> : "Category Avg"}
-            <span className="sub num">{fund ? formatValue(fund.aum, "Cr") : `${data.category.size} Funds`}</span>
+            <span className="sub num">{fund ? formatValue(fund.aum, "Cr") : `All ${data.category.size} Funds`}</span>
           </th>
         ))}
       </tr>

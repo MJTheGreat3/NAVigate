@@ -60,7 +60,7 @@ export function Picker({ label, value, options, onChange, placeholder = "Choose"
       <button type="button" className="picker-button" aria-haspopup="listbox" aria-expanded={open} aria-labelledby={`${id}-label ${id}-value`}
         onClick={() => (open ? setOpen(false) : show())}>
         <span id={`${id}-value`} className={current ? "" : "muted"}>{current?.label ?? placeholder}</span>
-        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="m6 9 6 6 6-6" /></svg>
+        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="m6 9 6 6 6-6" /></svg>
       </button>
       {open && (
         <div className="picker-pop">

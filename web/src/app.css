@@ -38,6 +38,7 @@
 /* View chrome */
 .view-head { display: grid; gap: var(--space-xs); margin-bottom: var(--space-lg); }
 .fund-head { grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--space-lg); }
+.fund-head > div { display: grid; gap: var(--space-sm); }
 .muted { color: var(--color-muted); }
 .tabs { position: relative; display: flex; width: fit-content; max-width: 100%; gap: var(--space-2xs); margin-bottom: var(--space-lg); padding: var(--space-2xs); border-radius: var(--radius-pill); background: var(--color-paper-3); box-shadow: var(--clay-in); overflow-x: auto; scrollbar-width: none; }
 h2 { margin-block: var(--space-xl) var(--space-sm); }
@@ -144,7 +145,10 @@ th a:hover, td a:hover { text-decoration-color: var(--color-accent-2); }
 .crosshair { stroke: var(--color-rule-2); stroke-width: 1; }
 .tooltip { position: absolute; top: 56px; display: grid; gap: var(--space-3xs); min-width: 168px; padding: var(--space-xs) var(--space-sm); border-radius: 14px; background: var(--color-cotton); box-shadow: var(--clay-out); font-size: var(--text-sm); pointer-events: none; }
 .weekly { margin-bottom: var(--space-lg); }
-.weekly summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; color: var(--color-ink-2); font-weight: 500; }
+.weekly summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; gap: var(--space-xs); color: var(--color-ink-2); font-weight: 500; list-style: none; }
+.weekly summary::-webkit-details-marker { display: none; }
+.weekly summary svg { color: var(--color-muted); transition: transform var(--dur-short) var(--ease-out); }
+.weekly[open] summary svg { transform: rotate(180deg); }
 .weekly summary:focus-visible { outline-offset: 2px; }
 
 /* Health */

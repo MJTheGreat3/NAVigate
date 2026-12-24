@@ -1,4 +1,4 @@
-import { type Data, formatDate, formatValue, shortName } from "./data";
+import { type Data, fixed2, formatDate, formatValue, shortName, signed2 } from "./data";
 import { useSlidingThumb } from "./motion";
 import { href, go, type Route } from "./router";
 import { Picker } from "./Picker";
@@ -40,7 +40,7 @@ export function Compare({ data, route }: { data: Data; route: Route }) {
         ))}
       </div>
       <TestTabs base="compare" current={tab} query={picked.length ? { f: picked.join(",") } : undefined} />
-      {picked.length === 0 && <p className="empty">Choose a fund above to see it beside the top 5.</p>}
+      {picked.length === 0 && <p className="empty">Choose a fund above to see it beside the top 5</p>}
       <ScoreGrid data={data} funds={[...top5, ...picked.map((id) => others.find((f) => f.id === id)!)]} tab={tab} />
     </section>
   );
@@ -89,7 +89,7 @@ export function Ranking({ data, route }: { data: Data; route: Route }) {
           </table>
         </div>
       ) : showExcluded ? (
-        <p className="empty">No funds over ₹5,000 Cr are excluded this week.</p>
+        <p className="empty">No funds over ₹5,000 Cr are excluded this week</p>
       ) : (
         <>
           <div className="table-wrap">
@@ -103,7 +103,7 @@ export function Ranking({ data, route }: { data: Data; route: Route }) {
                       <a className="sort" href={href("ranking", { sort: c.id, dir: c.id === sort && dir === "desc" ? "asc" : undefined })}
                         aria-current={c.id === sort ? "true" : undefined}>
                         {c.label}
-                        <svg className={`sort-arrow ${c.id === sort && dir === "asc" ? "up" : ""}`} width="12" height="12" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="m6 9 6 6 6-6" /></svg>
+                        <svg className={`sort-arrow ${c.id === sort && dir === "asc" ? "up" : ""}`} width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="m6 9 6 6 6-6" /></svg>
                       </a>
                     </th>
                   ))}
@@ -151,14 +151,14 @@ export function FundView({ data, route }: { data: Data; route: Route }) {
       <div className="hero">
         <div className="hero-score">
           <span className="label">Overall Score</span>
-          <span className="hero-num num">{fund.overall.toFixed(2)}<span className="hero-max">/ {data.marks}</span></span>
+          <span className="hero-num num">{fixed2(fund.overall)}<span className="hero-max">/ {data.marks}</span></span>
         </div>
         <div className="hero-bar" style={{ "--s": fund.overall / data.marks, "--c": data.category.overall / data.marks } as React.CSSProperties}
           aria-hidden="true"><span className="score-fill" /><span className="hero-cat" /></div>
         <dl className="hero-facts">
           <div><dt>Rank</dt><dd className="num">{rank} of {data.funds.length}</dd></div>
-          <div><dt>Category Avg</dt><dd className="num">{data.category.overall.toFixed(2)}</dd></div>
-          <div><dt>vs Category</dt><dd className="num">{gap > 0 ? "+" : ""}{gap.toFixed(2)}</dd></div>
+          <div><dt>Category Avg</dt><dd className="num">{fixed2(data.category.overall)}</dd></div>
+          <div><dt>vs Category</dt><dd className="num">{signed2(gap)}</dd></div>
         </dl>
       </div>
       <div className="tests">
@@ -195,7 +195,7 @@ export function Health({ data }: { data: Data }) {
     <section aria-labelledby="health-title">
       <header className="view-head">
         <h1 id="health-title">Data Health</h1>
-        <p className="muted">Last updated {new Date(data.generatedAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}.</p>
+        <p className="muted">Last updated {new Date(data.generatedAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}</p>
       </header>
       <dl className="asof">
         <div><dt>Scored</dt><dd className="num">{data.funds.length} funds</dd></div>

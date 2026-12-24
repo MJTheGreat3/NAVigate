@@ -71,14 +71,19 @@ export const useHistory = () => useJson<History>("history.json");
 export const shortName = (name: string) =>
   name.replace(/\s*large\s?cap\s*(fund)?/i, "").replace(/\s*fund$/i, "").trim() || name;
 
-const pct = (v: number) => `${v.toFixed(2)}%`;
+/** Two decimals, with anything that rounds to zero shown as 0.00 rather than -0.00. */
+export const fixed2 = (v: number) => (Math.abs(v) < 0.005 ? 0 : v).toFixed(2);
+/** A change with its sign: +0.18, -0.29, 0.00. */
+export const signed2 = (v: number) => `${Math.abs(v) >= 0.005 && v > 0 ? "+" : ""}${fixed2(v)}`;
+
+const pct = (v: number) => `${fixed2(v)}%`;
 
 export function formatValue(v: number | null | undefined, unit: string): string {
   if (v === null || v === undefined) return "–";
   if (unit === "%") return pct(v);
-  if (unit === "pp") return `${v > 0 ? "+" : ""}${v.toFixed(2)} pp`;
+  if (unit === "pp") return `${signed2(v)} pp`;
   if (unit === "Cr") return `₹${Math.round(v).toLocaleString("en-IN")} Cr`;
-  return v.toFixed(2);
+  return fixed2(v);
 }
 
 export const formatDate = (iso: string) =>

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { type Data, type History, formatDate, formatValue, shortName, useHistory } from "./data";
+import { type Data, type History, fixed2, formatDate, formatValue, shortName, signed2, useHistory } from "./data";
 import { Picker } from "./Picker";
 import { href, go, type Route } from "./router";
 
@@ -86,7 +86,7 @@ const change = (s: Series, back: number) => {
 };
 
 const Delta = ({ v }: { v: number | null }) =>
-  v === null ? <span className="muted">–</span> : <span className="num">{v > 0 ? "+" : ""}{v.toFixed(2)}</span>;
+  v === null ? <span className="muted">–</span> : <span className="num">{signed2(v)}</span>;
 
 function TrendsReady({ data, history, route }: { data: Data; history: History; route: Route }) {
   const fund = data.funds.find((f) => f.id === route.path[1]) ?? data.funds[0];
@@ -99,7 +99,7 @@ function TrendsReady({ data, history, route }: { data: Data; history: History; r
   const series = history.funds[fund.name]?.[picked.key] ?? history.dates.map(() => null);
   const category = history.category[picked.key] ?? history.dates.map(() => null);
   const isScore = picked.unit === "score";
-  const format = (v: number | null) => (isScore ? (v === null ? "–" : v.toFixed(1)) : formatValue(v, picked.unit));
+  const format = (v: number | null) => (isScore ? (v === null ? "–" : fixed2(v)) : formatValue(v, picked.unit));
   const show = (id: string, k = picked.key) => go(href(`trends/${id}`, { k }));
   const movers = data.funds
     .map((f) => ({ f, s: history.funds[f.name]?.overall ?? [] }))
@@ -119,7 +119,7 @@ function TrendsReady({ data, history, route }: { data: Data; history: History; r
       <Chart dates={history.dates} fund={series} category={category} label={shortName(fund.name)} format={format}
         domain={isScore ? [0, data.marks] : undefined} />
       <details className="weekly">
-        <summary>Weekly Values</summary>
+        <summary>Weekly Values<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="m6 9 6 6 6-6" /></svg></summary>
         <div className="table-wrap">
           <table className="list">
             <thead><tr><th scope="col">Week</th><th scope="col">{shortName(fund.name)}</th><th scope="col">Category</th></tr></thead>
@@ -140,7 +140,7 @@ function TrendsReady({ data, history, route }: { data: Data; history: History; r
             {movers.map(({ f, week, month }) => (
               <tr key={f.id}>
                 <td><a href={href(`trends/${f.id}`, { k: picked.key })}>{f.name}</a></td>
-                <td className="num">{f.overall.toFixed(2)}</td>
+                <td className="num">{fixed2(f.overall)}</td>
                 <td><Delta v={week} /></td>
                 <td><Delta v={month} /></td>
               </tr>
