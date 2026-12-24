@@ -1,4 +1,5 @@
 import { formatDate, useData } from "./data";
+import { Logo } from "./Logo";
 import { href, useRoute } from "./router";
 import { Trends } from "./Trends";
 import { Compare, FundView, Health, Ranking, Top5 } from "./views";
@@ -20,14 +21,16 @@ export default function App() {
   return (
     <>
       <header className="bar">
-        <div className="container bar-inner">
-          <a className="wordmark" href={href("top5")} aria-label="NAVigate, top five">NAVigate</a>
-          <nav className="views" aria-label="Views">
-            {VIEWS.map((v) => (
-              <a key={v.id} className="view-link" href={href(v.id)} aria-current={v.id === view ? "page" : undefined}>{v.label}</a>
-            ))}
-          </nav>
-          {load.state === "ready" && <span className="asof-bar muted">As of {formatDate(load.data.asOf)}</span>}
+        <div className="container">
+          <div className="bar-inner">
+            <a className="wordmark" href={href("top5")} aria-label="NAVigate, top five"><Logo size={28} />NAVigate</a>
+            <nav className="views" aria-label="Views">
+              {VIEWS.map((v) => (
+                <a key={v.id} className="view-link" href={href(v.id)} aria-current={v.id === view ? "page" : undefined}>{v.label}</a>
+              ))}
+            </nav>
+            {load.state === "ready" && <span className="asof-bar muted">As of {formatDate(load.data.asOf)}</span>}
+          </div>
         </div>
       </header>
       <main className="container main">
