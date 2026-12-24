@@ -11,7 +11,7 @@ const VIEWS = [
   { id: "ranking", label: "Ranking" },
   { id: "fund", label: "Fund" },
   { id: "trends", label: "Trends" },
-  { id: "health", label: "Data health" },
+  { id: "health", label: "Data Health" },
 ];
 
 export default function App() {
@@ -59,7 +59,7 @@ export default function App() {
         )}
         {load.state === "error" && (
           <div className="error" role="alert">
-            <h1>The scores could not be loaded</h1>
+            <h1>Scores Could Not Be Loaded</h1>
             <p>{load.message}. Reload the page; if it keeps failing, the weekly run may not have published yet.</p>
           </div>
         )}

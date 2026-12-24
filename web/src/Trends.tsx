@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { type Data, type History, formatDate, formatValue, shortName, useHistory } from "./data";
+import { Picker } from "./Picker";
 import { href, go, type Route } from "./router";
 
 const H = 260;
@@ -49,7 +50,7 @@ function Chart({ dates, fund, category, label, format, domain }: {
     <div className="chart" ref={ref}>
       <ul className="legend">
         <li><span className="swatch swatch-fund" aria-hidden="true" />{label}</li>
-        <li><span className="swatch swatch-cat" aria-hidden="true" />Category average</li>
+        <li><span className="swatch swatch-cat" aria-hidden="true" />Category Avg</li>
       </ul>
       <svg width={width} height={H} role="img" aria-label={`${label} and category average by week`}
         onPointerMove={onMove} onPointerLeave={() => setHover(null)}>
@@ -90,9 +91,9 @@ const Delta = ({ v }: { v: number | null }) =>
 function TrendsReady({ data, history, route }: { data: Data; history: History; route: Route }) {
   const fund = data.funds.find((f) => f.id === route.path[1]) ?? data.funds[0];
   const keys = [
-    { key: "overall", label: "Overall score", unit: "score" },
-    ...data.tests.map((t) => ({ key: t.id, label: `${t.name} score`, unit: "score" })),
-    ...data.metrics.map((m) => ({ key: m.code, label: `${m.code} ${m.name}`, unit: m.unit })),
+    { key: "overall", label: "Overall Score", unit: "score" },
+    ...data.tests.map((t) => ({ key: t.id, label: `${t.name} Score`, unit: "score" })),
+    ...data.metrics.map((m) => ({ key: m.code, label: m.name, unit: m.unit })),
   ];
   const picked = keys.find((k) => k.key === route.query.get("k")) ?? keys[0];
   const series = history.funds[fund.name]?.[picked.key] ?? history.dates.map(() => null);
@@ -110,28 +111,15 @@ function TrendsReady({ data, history, route }: { data: Data; history: History; r
     <section aria-labelledby="trends-title">
       <header className="view-head">
         <h1 id="trends-title">Trends</h1>
-        <p className="muted">
-          {weeks} weekly {weeks === 1 ? "run" : "runs"} since {formatDate(history.dates[0])}. History starts with the first live run; nothing is backfilled.
-        </p>
       </header>
       <div className="pickers pickers-2">
-        <label className="picker">
-          <span className="label">Fund</span>
-          <select value={fund.id} onChange={(e) => show(e.target.value)}>
-            {data.funds.map((f) => <option key={f.id} value={f.id}>{shortName(f.name)}</option>)}
-          </select>
-        </label>
-        <label className="picker">
-          <span className="label">Measure</span>
-          <select value={picked.key} onChange={(e) => show(fund.id, e.target.value)}>
-            {keys.map((k) => <option key={k.key} value={k.key}>{k.label}</option>)}
-          </select>
-        </label>
+        <Picker label="Fund" value={fund.id} options={data.funds.map((f) => ({ value: f.id, label: shortName(f.name) }))} onChange={(v) => show(v)} />
+        <Picker label="Measure" value={picked.key} options={keys.map((k) => ({ value: k.key, label: k.label }))} onChange={(v) => show(fund.id, v)} />
       </div>
       <Chart dates={history.dates} fund={series} category={category} label={shortName(fund.name)} format={format}
         domain={isScore ? [0, data.marks] : undefined} />
       <details className="weekly">
-        <summary>Weekly values</summary>
+        <summary>Weekly Values</summary>
         <div className="table-wrap">
           <table className="list">
             <thead><tr><th scope="col">Week</th><th scope="col">{shortName(fund.name)}</th><th scope="col">Category</th></tr></thead>
@@ -144,10 +132,10 @@ function TrendsReady({ data, history, route }: { data: Data; history: History; r
           </table>
         </div>
       </details>
-      <h2>Biggest moves in overall score</h2>
+      <h2>Biggest Moves</h2>
       <div className="table-wrap">
         <table className="list">
-          <thead><tr><th scope="col">Fund</th><th scope="col">Overall</th><th scope="col">Last week</th><th scope="col">Last 4 weeks</th></tr></thead>
+          <thead><tr><th scope="col">Fund</th><th scope="col">Overall</th><th scope="col">Last Week</th><th scope="col">Last 4 Weeks</th></tr></thead>
           <tbody>
             {movers.map(({ f, week, month }) => (
               <tr key={f.id}>
@@ -167,6 +155,6 @@ function TrendsReady({ data, history, route }: { data: Data; history: History; r
 export function Trends({ data, route }: { data: Data; route: Route }) {
   const load = useHistory();
   if (load.state === "loading") return <div className="skeleton" aria-busy="true" aria-label="Loading history"><div className="sk-table" /></div>;
-  if (load.state === "error") return <div className="error" role="alert"><h1>History could not be loaded</h1><p>{load.message}.</p></div>;
+  if (load.state === "error") return <div className="error" role="alert"><h1>History Could Not Be Loaded</h1><p>{load.message}.</p></div>;
   return <TrendsReady data={data} history={load.data} route={route} />;
 }

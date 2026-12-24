@@ -139,3 +139,23 @@ class History(unittest.TestCase):
         self.assertEqual(h["funds"]["A"]["1A"], [10, 12])
         self.assertEqual(h["funds"]["B"]["overall"], [None, 7])
         self.assertEqual(h["category"]["1"], [4, 5])
+
+    def test_funds_under_5000_crore_are_hidden_but_kept_in_the_category(self):
+        from navigate.export import build
+        entry = {"values": {}, "scores": {}, "tests": {}, "overall": 5}
+        perf = {"Big": {"aum": 9000, "benchmark": "B", "as_of": "2026-12-01"},
+                "Small": {"aum": 900, "benchmark": "B", "as_of": "2026-12-01"},
+                "Young": {"aum": 400}}
+
+        class FakeStore:
+            def last_good(self, key, field):
+                return {"perf": ("2026-12-01", perf[key]), "navs": ("2026-12-01", [("2026-12-01", 1)]),
+                        "portfolio": ("2026-12-01", {"as_of": "2026-11-30"})}.get(field, ("2026-12-01", None))
+
+        result = {"as_of": "2026-12-05", "risk_free": 6, "funds": {"Big": entry, "Small": entry}, "excluded": ["Young"],
+                  "category": entry}
+        d = build(result, FakeStore(), {k: k for k in perf})
+        self.assertEqual([f["name"] for f in d["funds"]], ["Big"])
+        self.assertEqual(d["category"]["size"], 2)
+        self.assertEqual(d["excluded"], [])
+

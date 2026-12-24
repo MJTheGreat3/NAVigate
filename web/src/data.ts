@@ -33,7 +33,7 @@ export interface Data {
   tests: { id: string; name: string; weight: number }[];
   metrics: Metric[];
   funds: Fund[];
-  category: { values: Values; scores: Record<string, number>; tests: Record<string, number>; overall: number };
+  category: { values: Values; scores: Record<string, number>; tests: Record<string, number>; overall: number; size: number };
   excluded: { name: string; reason: string }[];
   health: {
     unavailable: { name: string; fields: string[] }[];

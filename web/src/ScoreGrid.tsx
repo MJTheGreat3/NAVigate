@@ -7,7 +7,7 @@ export const TABS = [
   { id: "1", label: "Returns" },
   { id: "2", label: "Portfolio" },
   { id: "3", label: "Safety" },
-  { id: "4", label: "Cost & size" },
+  { id: "4", label: "Cost & Size" },
 ];
 
 /** A 0-1 score as a pressed groove with an ink fill, plus the figure. */
@@ -43,8 +43,8 @@ export function ScoreGrid({ data, funds, tab }: { data: Data; funds: Fund[]; tab
         <th scope="col" className="row-head">{tab === "overview" ? "Test" : "Metric"}</th>
         {columns.map(({ key, fund }) => (
           <th scope="col" key={key} className={fund ? "" : "category"}>
-            {fund ? <a href={href(`fund/${fund.id}`)}>{shortName(fund.name)}</a> : "Category avg"}
-            <span className="sub num">{fund ? formatValue(fund.aum, "Cr") : `${data.funds.length} funds`}</span>
+            {fund ? <a href={href(`fund/${fund.id}`)}>{shortName(fund.name)}</a> : "Category Avg"}
+            <span className="sub num">{fund ? formatValue(fund.aum, "Cr") : `${data.category.size} Funds`}</span>
           </th>
         ))}
       </tr>
@@ -60,7 +60,7 @@ export function ScoreGrid({ data, funds, tab }: { data: Data; funds: Fund[]; tab
             {data.tests.map((t) => (
               <tr key={t.id}>
                 <th scope="row" className="row-head">
-                  {t.name}<span className="sub">weight {Math.round(t.weight * 100)}%</span>
+                  {t.name}<span className="sub">{Math.round(t.weight * 100)}%</span>
                 </th>
                 {columns.map(({ key, fund }) => (
                   <td key={key} className={fund ? "" : "category"}>
@@ -70,7 +70,7 @@ export function ScoreGrid({ data, funds, tab }: { data: Data; funds: Fund[]; tab
               </tr>
             ))}
             <tr className="total">
-              <th scope="row" className="row-head">Overall<span className="sub">out of {data.marks}</span></th>
+              <th scope="row" className="row-head">Overall<span className="sub">Out of {data.marks}</span></th>
               {columns.map(({ key, fund }) => (
                 <td key={key} className={fund ? "" : "category"}>
                   <Score value={(fund ?? data.category).overall} max={data.marks} />
@@ -92,8 +92,7 @@ export function ScoreGrid({ data, funds, tab }: { data: Data; funds: Fund[]; tab
           {metrics.map((m) => (
             <tr key={m.code}>
               <th scope="row" className="row-head">
-                <span className="code num">{m.code}</span> {m.name}
-                <span className="sub">{m.band}</span>
+                {m.name}
               </th>
               {columns.map(({ key, fund }) => {
                 const src = fund ?? data.category;
