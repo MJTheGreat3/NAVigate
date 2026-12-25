@@ -25,7 +25,7 @@ _NOT_GROWTH = ("income", "idcw", "payout", "dividend", "bonus")
 def fund_key(name: str) -> str:
     """Normalised fund name for joining sources: 'UTI - Large Cap Fund' == 'UTI Large Cap Fund'."""
     name = re.sub(r"\(.*?\)", " ", name.lower())
-    name = name.replace("largecap", "large cap").replace("flexicap", "flexi cap").replace(" mf ", " ")
+    name = name.replace("largecap", "large cap").replace("flexicap", "flexi cap").replace("licmf", "lic mf").replace(" mf ", " ")
     return " ".join(re.sub(r"[^a-z0-9]+", " ", name).replace(" fund", " ").split())
 
 

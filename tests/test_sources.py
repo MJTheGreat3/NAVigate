@@ -40,6 +40,8 @@ class Amfi(unittest.TestCase):
         flexi = {f["name"]: f["code"] for f in amfi.parse_direct_growth(NAV_ALL, "flexi")}
         self.assertEqual(flexi, {"Parag Parikh Flexi Cap Fund": "122639"})
         self.assertEqual(amfi.fund_key("Kotak Flexicap Fund"), "kotak flexi cap")
+        self.assertEqual(ak.pick_direct_growth(["LICMF Flexi Cap Reg Gr", "LICMF Flexi Cap Dir Gr"], "LIC MF Flexi Cap Fund"),
+                         "LICMF Flexi Cap Dir Gr")
 
     def test_fund_key_and_renames(self):
         self.assertEqual(amfi.fund_key("UTI - Large Cap Fund"), amfi.fund_key("UTI Large Cap Fund"))
