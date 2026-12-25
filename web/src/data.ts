@@ -71,9 +71,9 @@ function useJson<T>(file: string): Load<T> {
 export const useData = (category: Category) => useJson<Data>(`data/${category}.json`);
 export const useHistory = (category: Category) => useJson<History>(`data/${category}-history.json`);
 
-/** "HDFC Large Cap Fund" -> "HDFC". Fund houses are what people say. */
+/** "HDFC Large Cap Fund" or "HDFC Flexi Cap Fund" -> "HDFC". Fund houses are what people say. */
 export const shortName = (name: string) =>
-  name.replace(/\s*large\s?cap\s*(fund)?/i, "").replace(/\s*fund$/i, "").trim() || name;
+  name.replace(/\s*(large|flexi)\s?cap\s*(fund)?/i, "").replace(/\s*fund$/i, "").trim() || name;
 
 /** Two decimals, with anything that rounds to zero shown as 0.00 rather than -0.00. */
 export const fixed2 = (v: number) => (Math.abs(v) < 0.005 ? 0 : v).toFixed(2);

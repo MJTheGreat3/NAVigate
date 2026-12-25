@@ -11,7 +11,7 @@ const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)"
 const lastPlace = new Map<string, { x: number; w: number }>();
 
 /**
- * Slides a `.thumb` inside the returned nav ref to the link marked aria-current (or button marked aria-pressed), springing from where it was.
+ * Slides a `.thumb` inside the returned nav ref to the link marked aria-current, springing from where it was.
  * FLIP: the thumb is placed at its new size at once, then animated from the old position with transform only.
  */
 export function useSlidingThumb<T extends HTMLElement>(current: string) {
@@ -21,7 +21,7 @@ export function useSlidingThumb<T extends HTMLElement>(current: string) {
     const thumb = nav?.querySelector<HTMLElement>(".thumb");
     if (!nav || !thumb) return;
     const place = (animate: boolean) => {
-      const link = nav.querySelector<HTMLElement>('[aria-current="page"], [aria-pressed="true"]');
+      const link = nav.querySelector<HTMLElement>('[aria-current="page"]');
       thumb.style.opacity = link ? "1" : "0";
       if (!link) return;
       const to = { x: link.offsetLeft, w: link.offsetWidth };

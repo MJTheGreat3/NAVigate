@@ -15,9 +15,14 @@ const VIEWS = [
   { id: "health", label: "Data Health" },
 ];
 
-const CATEGORIES: { id: Category; label: string }[] = [
-  { id: "large", label: "Large" },
-  { id: "flexi", label: "Flexi" },
+// Only categories with an id are scored; the rest are listed as coming.
+const CATEGORIES: { id?: Category; label: string }[] = [
+  { id: "large", label: "Large Cap" },
+  { id: "flexi", label: "Flexi Cap" },
+  { label: "Arbitrage" },
+  { label: "Equity Savings" },
+  { label: "Multi Asset" },
+  { label: "Aggressive Hybrid" },
 ];
 const CATEGORY_KEY = "navigate-category";
 
@@ -32,7 +37,6 @@ function savedCategory(): Category {
 export default function App() {
   const [category, setCategory] = useState(savedCategory);
   const load = useData(category);
-  const categoryRef = useSlidingThumb<HTMLDivElement>(category);
   const pick = (c: Category) => {
     setCategory(c);
     try {
@@ -54,14 +58,6 @@ export default function App() {
         <div className="container">
           <div className="bar-inner">
             <a className="wordmark" href={href("top5")} aria-label="NAVigate, top five"><Logo size={28} /><span className="wordmark-text">NAVigate</span></a>
-            <div className="cat-switch" role="group" aria-label="Fund category" ref={categoryRef}>
-              <span className="thumb" aria-hidden="true" />
-              {CATEGORIES.map((c) => (
-                <button key={c.id} type="button" className="cat-option" aria-pressed={c.id === category} onClick={() => pick(c.id)}>
-                  {c.label}<span className="cat-cap"> Cap</span>
-                </button>
-              ))}
-            </div>
             <nav className="views" aria-label="Views" ref={viewsRef}>
               <span className="thumb" aria-hidden="true" />
               {VIEWS.map((v) => (
@@ -82,7 +78,18 @@ export default function App() {
           </div>
         </div>
       </header>
-      <main className="container main">
+      <div className="container shell">
+      <aside className="side">
+        <nav aria-label="Fund category">
+          {CATEGORIES.map((c) => (
+            <button key={c.label} type="button" className="side-item" disabled={!c.id} aria-pressed={c.id ? c.id === category : undefined}
+              onClick={() => c.id && pick(c.id)}>
+              {c.label}{!c.id && <span className="soon">Soon</span>}
+            </button>
+          ))}
+        </nav>
+      </aside>
+      <main className="main">
         {load.state === "loading" && (
           <div className="skeleton" aria-busy="true" aria-label="Loading scores">
             <div className="sk-line sk-title" />
@@ -107,6 +114,7 @@ export default function App() {
           </div>
         )}
       </main>
+      </div>
     </>
   );
 }
